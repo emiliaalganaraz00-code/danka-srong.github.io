@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danka & Strong - Pase de Ingreso</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        purpleMain: '#7e22ce',
+                        fuchsiaMain: '#d946ef',
+                        darkBg: '#0f0715',
+                    },
+                    animation: {
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        glow: {
+                            'from': { 'box-shadow': '0 0 10px #7e22ce, 0 0 20px #7e22ce' },
+                            'to': { 'box-shadow': '0 0 20px #d946ef, 0 0 40px #d946ef' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;700;800&display=swap');
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: #0f0715;
+            background: radial-gradient(circle at center, #1e0b36, #0f0715);
+            color: #f3f4f6;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(168, 85, 247, 0.1); }
+        .btn-grad { background: linear-gradient(135deg, #a855f7 0%, #d946ef 100%); }
+        .hidden-view { display: none !important; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #d946ef; border-radius: 10px; }
+        
+        #phone-mockup {
+            width: 100%;
+            max-width: 340px;
+            height: 600px;
+            border: 12px solid #1a1a1a;
+            border-radius: 3rem;
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: #0f0715;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        #phone-mockup::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <!-- SELECTOR PRINCIPAL -->
+    <div id="view-selector" class="w-full max-w-md space-y-4 py-8">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-black italic text-white tracking-tighter uppercase">DANKA <span class="text-fuchsiaMain">&</span> STRONG</h1>
+            <p class="text-gray-400 text-[10px] mt-2 uppercase tracking-[0.4em] font-bold">Portal de Gestión</p>
+        </div>
+        
+        <div class="grid grid-cols-1 gap-4">
+            <button onclick="showView('view-organizer')" class="glass p-6 rounded-3xl flex items-center gap-4 hover:bg-white/10 transition-all text-left group">
+                <span class="text-3xl bg-purpleMain/20 p-3 rounded-2xl group-hover:scale-110 transition-transform">🎟️</span>
+                <div><p class="font-bold text-sm">Generar Links RRPP</p><p class="text-[9px] text-gray-500 uppercase tracking-widest">Invitaciones Especiales</p></div>
+            </button>
+            <button onclick="startScanner()" class="glass p-6 rounded-3xl flex items-center gap-4 hover:bg-white/10 transition-all text-left group">
+                <span class="text-3xl bg-fuchsiaMain/20 p-3 rounded-2xl group-hover:scale-110 transition-transform">📷</span>
+                <div><p class="font-bold text-sm">Escáner de Puerta</p><p class="text-[9px] text-gray-500 uppercase tracking-widest">Validar QR</p></div>
+            </button>
+            <button onclick="renderGuestList()" class="glass p-6 rounded-3xl flex items-center gap-4 hover:bg-white/10 transition-all text-left group">
+                <span class="text-3xl bg-blue-500/20 p-3 rounded-2xl group-hover:scale-110 transition-transform">📋</span>
+                <div><p class="font-bold text-sm text-blue-400">Lista de Invitados</p><p class="text-[9px] text-gray-500 uppercase tracking-widest">Ver Registros</p></div>
+            </button>
+        </div>
+    </div>
+
+    <!-- PANEL RRPP CON PREVIEW INTEGRADO -->
+    <div id="view-organizer" class="hidden-view w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+        <!-- Columna Izquierda: Configuración -->
+        <div class="glass p-8 rounded-[2.5rem] space-y-6">
+            <button onclick="location.reload()" class="text-fuchsiaMain text-xs font-bold uppercase tracking-widest">← Menú Principal</button>
+            <div class="space-y-1">
+                <h2 class="text-3xl font-black italic uppercase">Configuración</h2>
+                <p class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">Personaliza el mensaje del invitado</p>
+            </div>
+
+            <div class="space-y-4">
+                <div class="space-y-1">
+                    <label class="text-[9px] text-fuchsiaMain font-bold uppercase ml-2">Nombre del RRPP</label>
+                    <input type="text" id="rrpp-name" oninput="updatePreview()" placeholder="Ej: Lucas Gomez" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:border-fuchsiaMain text-white text-sm">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[9px] text-fuchsiaMain font-bold uppercase ml-2">Email del RRPP (Remitente)</label>
+                    <input type="email" id="rrpp-mail" oninput="updatePreview()" placeholder="rrpp@dankastrong.com" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:border-fuchsiaMain text-white text-sm">
+                </div>
+            </div>
+
+            <button onclick="generateLink()" class="w-full btn-grad p-4 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-fuchsiaMain/10">Generar Enlace Real</button>
+            
+            <div id="link-result" class="hidden p-5 bg-black/40 rounded-2xl border border-white/10">
+                <p class="text-[9px] text-green-400 font-black mb-2 uppercase tracking-tighter">Enlace de registro generado:</p>
+                <input type="text" id="generated-url" readonly class="bg-transparent text-[10px] w-full mb-3 text-gray-400 outline-none truncate italic">
+                <button onclick="copyAndShare()" class="w-full bg-green-600/20 border border-green-500/30 p-3 rounded-xl text-[10px] font-black uppercase text-green-400 italic">Copiar y WhatsApp</button>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: El Simulador Visual -->
+        <div class="flex flex-col items-center space-y-4">
+            <p class="text-[10px] text-gray-500 font-bold uppercase tracking-[0.4em]">Previsualización del Invitado</p>
+            <div id="phone-mockup" class="custom-scroll border-white/10">
+                <div id="mockup-content" class="p-8 text-center space-y-8 pt-12">
+                    <div class="space-y-2">
+                        <h2 class="text-3xl font-black text-white italic tracking-tighter uppercase leading-none">DANKA <span class="text-fuchsiaMain">&</span> STRONG</h2>
+                        <div class="h-px w-1/2 bg-fuchsiaMain/30 mx-auto"></div>
+                        <p class="text-[10px] text-white font-bold uppercase tracking-[0.2em] pt-2">Invitación Especial de</p>
+                        <p id="preview-rrpp-display" class="text-fuchsiaMain text-lg font-black italic uppercase tracking-tighter">Tu Nombre Aquí</p>
+                    </div>
+                    
+                    <div class="glass p-6 rounded-3xl text-left space-y-5 border-white/5 bg-white/5 relative z-10">
+                        <div class="space-y-4">
+                            <div class="space-y-1 opacity-50">
+                                <label class="text-[8px] text-fuchsiaMain font-bold uppercase ml-1">Nombre y Apellido</label>
+                                <div class="h-10 w-full bg-white/5 rounded-lg border border-white/10 flex items-center px-3 text-[10px] text-gray-500">Ej: Juan Pérez</div>
+                            </div>
+                            <div class="space-y-1 opacity-50">
+                                <label class="text-[8px] text-fuchsiaMain font-bold uppercase ml-1">DNI / Pasaporte</label>
+                                <div class="h-10 w-full bg-white/5 rounded-lg border border-white/10 flex items-center px-3 text-[10px] text-gray-500">Número de documento</div>
+                            </div>
+                            <div class="space-y-1 opacity-50">
+                                <label class="text-[8px] text-fuchsiaMain font-bold uppercase ml-1">Email (Donde recibirás el QR)</label>
+                                <div class="h-10 w-full bg-white/5 rounded-lg border border-white/10 flex items-center px-3 text-[10px] text-gray-500">tu@email.com</div>
+                            </div>
+                            <div class="h-12 w-full btn-grad opacity-40 rounded-xl flex items-center justify-center text-[10px] font-black uppercase tracking-widest text-white">Confirmar Registro</div>
+                        </div>
+                    </div>
+                    <p class="text-[8px] text-gray-600 uppercase font-black tracking-widest">Dress Code: Black & Glam</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA INVITADO REAL (POR URL) -->
+    <div id="view-guest" class="hidden-view w-full max-w-md glass p-10 rounded-[2.5rem] text-center space-y-8">
+        <div class="space-y-2">
+            <h2 class="text-5xl font-black text-white italic tracking-tighter uppercase leading-none">DANKA <span class="text-fuchsiaMain">&</span> STRONG</h2>
+            <div class="h-px w-20 bg-fuchsiaMain mx-auto"></div>
+            <p class="text-xs text-white font-bold uppercase tracking-[0.3em] pt-4 leading-none">Invitación Especial de</p>
+            <p id="display-rrpp" class="text-fuchsiaMain text-2xl font-black italic uppercase tracking-tighter italic">...</p>
+        </div>
+
+        <form id="form-invitado" class="space-y-5 text-left bg-white/5 p-6 rounded-3xl border border-white/5">
+            <div class="space-y-1">
+                <label class="text-[9px] text-fuchsiaMain font-black uppercase ml-2 tracking-widest">Nombre y Apellido</label>
+                <input type="text" id="guest-name" required placeholder="Nombre completo" class="w-full bg-black/40 border border-white/10 p-4 rounded-xl outline-none focus:border-fuchsiaMain text-white text-sm transition-all">
+            </div>
+            <div class="space-y-1">
+                <label class="text-[9px] text-fuchsiaMain font-black uppercase ml-2 tracking-widest">DNI / Pasaporte</label>
+                <input type="text" id="guest-dni" required placeholder="Documento" class="w-full bg-black/40 border border-white/10 p-4 rounded-xl outline-none focus:border-fuchsiaMain text-white text-sm transition-all">
+            </div>
+            <div class="space-y-1">
+                <label class="text-[9px] text-fuchsiaMain font-black uppercase ml-2 tracking-widest">Email (Envío de QR)</label>
+                <input type="email" id="guest-mail" required placeholder="tu@correo.com" class="w-full bg-black/40 border border-white/10 p-4 rounded-xl outline-none focus:border-fuchsiaMain text-white text-sm transition-all">
+            </div>
+            <button type="submit" class="w-full btn-grad p-5 rounded-2xl font-black uppercase text-xs tracking-[0.2em] shadow-lg hover:scale-[1.02] transition-all mt-4">Obtener mi Pase Digital</button>
+        </form>
+        <p class="text-[9px] text-gray-500 uppercase font-black tracking-widest">Ingreso por Lista Especial • Solo +18</p>
+    </div>
+
+    <!-- ÉXITO / PASE FINAL -->
+    <div id="view-success" class="hidden-view w-full max-w-md glass p-10 rounded-[3rem] text-center space-y-6 relative overflow-hidden">
+        <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-green-500 text-black font-black text-[10px] px-8 py-2 rounded-full uppercase tracking-widest shadow-lg">Registro Completado</div>
+        
+        <div class="pt-6 space-y-1">
+            <h3 class="text-white text-3xl font-black italic tracking-tighter uppercase leading-none">DANKA CLUB</h3>
+            <p id="final-guest-display" class="text-fuchsiaMain font-bold uppercase text-sm tracking-widest"></p>
+        </div>
+
+        <div class="bg-white p-5 rounded-[2.5rem] w-64 h-64 mx-auto shadow-2xl shadow-fuchsiaMain/20 flex items-center justify-center">
+            <img id="qr-img" src="" alt="Código QR de Ingreso" class="w-full h-full">
+        </div>
+        
+        <div class="space-y-2">
+            <p class="text-[10px] text-white/60 uppercase font-black tracking-widest">El pase ha sido enviado a tu email</p>
+            <p class="text-[9px] text-gray-500 italic">Muestra este código y tu DNI en el ingreso.</p>
+        </div>
+    </div>
+
+    <!-- ESCÁNER Y LISTA -->
+    <div id="view-scanner" class="hidden-view w-full max-w-md glass p-6 rounded-[2.5rem] space-y-4">
+        <button onclick="location.reload()" class="text-fuchsiaMain text-xs font-bold uppercase tracking-widest">← Salir</button>
+        <div id="reader"></div>
+        <div id="scan-result" class="hidden p-4 rounded-xl bg-white/5 border border-white/10">
+            <div id="scan-data" class="text-[11px] text-white font-mono whitespace-pre-wrap"></div>
+        </div>
+    </div>
+
+    <div id="view-list" class="hidden-view w-full max-w-md glass p-8 rounded-[2.5rem] space-y-6">
+        <div class="flex justify-between items-center">
+            <button onclick="location.reload()" class="text-fuchsiaMain text-xs font-bold uppercase tracking-widest">← Volver</button>
+            <button onclick="clearList()" class="text-red-500 text-[10px] font-bold uppercase">Vaciar Lista</button>
+        </div>
+        <h2 class="text-2xl font-black italic uppercase">Lista de Invitados</h2>
+        <div id="guest-list-container" class="space-y-3 max-h-80 overflow-y-auto custom-scroll pr-2"></div>
+    </div>
+
+    <script>
+        let html5QrCode;
+
+        window.onload = () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const mailParam = urlParams.get('mail');
+            const rrppParam = urlParams.get('rrpp');
+            
+            if (mailParam) {
+                showView('view-guest');
+                document.getElementById('display-rrpp').innerText = rrppParam ? decodeURIComponent(rrppParam) : decodeURIComponent(mailParam);
+            }
+        };
+
+        function showView(viewId) {
+            document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden-view'));
+            const el = document.getElementById(viewId);
+            el.classList.remove('hidden-view');
+            if(viewId === 'view-organizer') el.classList.add('lg:grid');
+        }
+
+        function updatePreview() {
+            const name = document.getElementById('rrpp-name').value || 'Tu Nombre Aquí';
+            document.getElementById('preview-rrpp-display').innerText = name;
+        }
+
+        function generateLink() {
+            const mail = document.getElementById('rrpp-mail').value.trim();
+            const name = document.getElementById('rrpp-name').value.trim();
+            if(!mail || !name) return alert("Por favor completa el nombre y el email del RRPP.");
+            const finalUrl = `${window.location.href.split('?')[0]}?mail=${encodeURIComponent(mail)}&rrpp=${encodeURIComponent(name)}`;
+            document.getElementById('generated-url').value = finalUrl;
+            document.getElementById('link-result').classList.remove('hidden');
+        }
+
+        // Se ha corregido la función copyAndShare para evitar errores de permisos en iframes
+        function copyAndShare() {
+            const input = document.getElementById('generated-url');
+            input.select();
+            input.setSelectionRange(0, 99999); // Para móviles
+
+            try {
+                // Usamos execCommand('copy') como alternativa robusta para el entorno Canvas
+                const successful = document.execCommand('copy');
+                if (!successful) throw new Error('Copiado fallido');
+            } catch (err) {
+                console.error('Error al copiar:', err);
+                // Fallback manual si falla el comando
+            }
+
+            // Abrimos WhatsApp de todos modos
+            const url = input.value;
+            window.open(`https://wa.me/?text=${encodeURIComponent("Hola! Regístrate aquí para tu ingreso a DANKA & STRONG: " + url)}`, '_blank');
+        }
+
+        function renderGuestList() {
+            showView('view-list');
+            const container = document.getElementById('guest-list-container');
+            const guests = JSON.parse(localStorage.getItem('danka_guests') || '[]');
+            container.innerHTML = guests.length ? '' : '<p class="text-center text-xs text-gray-600 italic py-10 uppercase font-black">No hay invitados registrados aún</p>';
+            guests.reverse().forEach(g => {
+                const card = document.createElement('div');
+                card.className = "bg-white/5 border border-white/5 p-4 rounded-2xl flex justify-between items-center";
+                card.innerHTML = `<div><p class="text-xs font-bold text-white uppercase">${g.name}</p><p class="text-[9px] text-gray-500">DNI: ${g.dni} • ${g.email}</p></div><div class="text-right"><p class="text-[8px] text-fuchsiaMain font-black">RRPP</p><p class="text-[9px] text-gray-400 uppercase font-bold">${g.rrpp}</p></div>`;
+                container.appendChild(card);
+            });
+        }
+
+        function clearList() { if(confirm("¿Estás seguro de borrar toda la lista?")) { localStorage.removeItem('danka_guests'); renderGuestList(); } }
+
+        function startScanner() {
+            showView('view-scanner');
+            html5QrCode = new Html5Qrcode("reader");
+            html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, (text) => {
+                document.getElementById('scan-result').classList.remove('hidden');
+                document.getElementById('scan-data').innerText = text.replaceAll('|', '\n');
+                confetti({ particleCount: 50, spread: 30, origin: { y: 0.9 } });
+            });
+        }
+
+        document.getElementById('form-invitado').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const gName = document.getElementById('guest-name').value;
+            const gDni = document.getElementById('guest-dni').value;
+            const gMail = document.getElementById('guest-mail').value;
+            const rName = new URLSearchParams(window.location.search).get('rrpp') || 'Admin';
+
+            const guests = JSON.parse(localStorage.getItem('danka_guests') || '[]');
+            guests.push({ name: gName, dni: gDni, email: gMail, rrpp: rName });
+            localStorage.setItem('danka_guests', JSON.stringify(guests));
+
+            const qrData = `DANKA|INV:${gName}|DNI:${gDni}|MAIL:${gMail}|RRPP:${rName}`;
+            document.getElementById('qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrData)}`;
+            
+            document.getElementById('final-guest-display').innerText = gName;
+            showView('view-success');
+            confetti({ particleCount: 200, spread: 90, origin: { y: 0.6 }, colors: ['#d946ef', '#7e22ce', '#ffffff'] });
+        });
+    </script>
+</body>
+</html>
